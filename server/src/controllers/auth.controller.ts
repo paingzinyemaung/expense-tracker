@@ -8,11 +8,21 @@ import {
 } from '../utils/cookies.js';
 
 export async function registerHandler(req: Request, res: Response) {
-  const { user, accessToken, refreshToken } = await authService.register(
+  const result = await authService.register(req.body);
+  res.status(201).json(result); // { email } သာ
+}
+
+export async function verifyEmailHandler(req: Request, res: Response) {
+  const { user, accessToken, refreshToken } = await authService.verifyEmail(
     req.body,
   );
   setRefreshCookie(res, refreshToken.token, refreshToken.expiresAt);
-  res.status(201).json({ user, accessToken }); // refresh token ကို body မှာ မပို့ပါ
+  res.json({ user, accessToken });
+}
+
+export async function resendCodeHandler(req: Request, res: Response) {
+  await authService.resendCode(req.body.email);
+  res.status(204).send();
 }
 
 export async function loginHandler(req: Request, res: Response) {

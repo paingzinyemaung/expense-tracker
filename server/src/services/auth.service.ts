@@ -4,7 +4,12 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma.js';
 import { env } from '../config/env.js';
 import { HttpError } from '../utils/httpError.js';
-import type { LoginInput, RegisterInput } from '../schemas/auth.schema.js';
+import { checkCode, sendCode } from './verification.service.js';
+import type {
+  LoginInput,
+  RegisterInput,
+  VerifyEmailInput,
+} from '../schemas/auth.schema.js';
 
 const SALT_ROUNDS = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -65,13 +70,22 @@ export async function register(input: RegisterInput) {
   const existing = await prisma.user.findUnique({
     where: { email: input.email },
   });
-  if (existing) throw new HttpError(409, 'Email already in use');
+  if (existing?.emailVerifiedAt)
+    throw new HttpError(409, 'Email already in use');
 
   const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
-  const user = await prisma.user.create({
-    data: { name: input.name, email: input.email, passwordHash },
-  });
-  return startSession(user);
+  // အတည်မပြုရသေးတဲ့ account ရှိရင် နာမည်/password ကို အသစ်နဲ့ အစားထိုး (ရိုက်မှားတာ ပြန်လုပ်လို့ရ)
+  const user = existing
+    ? await prisma.user.update({
+        where: { id: existing.id },
+        data: { name: input.name, passwordHash },
+      })
+    : await prisma.user.create({
+        data: { name: input.name, email: input.email, passwordHash },
+      });
+
+  await sendCode(user);
+  return { email: user.email }; // token မပေး
 }
 
 export async function login(input: LoginInput) {
@@ -80,7 +94,37 @@ export async function login(input: LoginInput) {
     ? await bcrypt.compare(input.password, user.passwordHash)
     : false;
   if (!user || !valid) throw new HttpError(401, 'Invalid email or password');
+
+  if (!user.emailVerifiedAt) {
+    throw new HttpError(403, 'Email not verified', {
+      code: 'EMAIL_NOT_VERIFIED',
+      email: user.email,
+    });
+  }
   return startSession(user);
+}
+
+export async function verifyEmail(input: VerifyEmailInput) {
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  if (!user) throw new HttpError(400, 'ကုဒ် မမှန်ပါ');
+  if (user.emailVerifiedAt) throw new HttpError(409, 'Email already verified');
+
+  await checkCode(user.id, input.code);
+
+  const [, verified] = await prisma.$transaction([
+    prisma.emailVerification.delete({ where: { userId: user.id } }),
+    prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date() },
+    }),
+  ]);
+  return startSession(verified);
+}
+
+export async function resendCode(email: string) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || user.emailVerifiedAt) return; // account ရှိမရှိ မဖော်ပြစေဖို့ ဘာမှမလုပ်
+  await sendCode(user);
 }
 
 export async function refresh(rawToken: string | undefined) {

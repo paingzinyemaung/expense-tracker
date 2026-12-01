@@ -56,7 +56,7 @@ app.use(errorHandler);
 // ကိုယ့်စက်မှာပဲ port ဖွင့်၊ Vercel (serverless) မှာ app ကို export လုပ်ရုံ
 if (!process.env.VERCEL) {
   app.listen(env.PORT, () => {
-    console.log(`Server listening on port ${env.PORT}`);
+    console.log(`Server listening on port ${env.PORT}...`);
   });
 }
 

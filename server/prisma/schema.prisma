@@ -20,15 +20,27 @@ enum TransactionType {
 
 // Define your database models, relations, and constraints here.
 model User {
-  id            Int            @id @default(autoincrement())
-  email         String         @unique
-  name          String
-  passwordHash  String
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  categories    Category[]
-  transactions  Transaction[]
-  refreshTokens RefreshToken[]
+  id                Int                @id @default(autoincrement())
+  email             String             @unique
+  name              String
+  passwordHash      String
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  categories        Category[]
+  transactions      Transaction[]
+  refreshTokens     RefreshToken[]
+  emailVerifiedAt   DateTime?
+  emailVerification EmailVerification?
+}
+
+model EmailVerification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  sentAt    DateTime @default(now())
 }
 
 model Category {

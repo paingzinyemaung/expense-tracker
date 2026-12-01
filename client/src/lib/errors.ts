@@ -11,3 +11,13 @@ export function getErrorMessage(
   }
   return fallback;
 }
+
+export function getErrorInfo(error: unknown) {
+  if (!isAxiosError(error) || !error.response) {
+    return { status: undefined, details: undefined };
+  }
+  const data = error.response.data as
+    | { details?: Record<string, unknown> }
+    | undefined;
+  return { status: error.response.status, details: data?.details };
+}

@@ -66,11 +66,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (values: RegisterValues) => {
-    const { user, accessToken } = await authApi.register(values);
+    const { email } = await authApi.register(values);
+    return email; // session မစသေး၊ ကုဒ်အတည်ပြုမှ စမယ်
+  }, []);
+
+  const verifyEmail = useCallback(async (email: string, code: string) => {
+    const { user, accessToken } = await authApi.verifyEmail(email, code);
     setAccessToken(accessToken);
     setUser(user);
     setStatus('authenticated');
   }, []);
+
+  const resendCode = useCallback(
+    (email: string) => authApi.resendCode(email),
+    [],
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -81,9 +91,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status, login, register, logout }),
-    [user, status, login, register, logout],
+    () => ({ user, status, login, register, verifyEmail, resendCode, logout }),
+    [user, status, login, register, verifyEmail, resendCode, logout],
   );
+
+  // const value = useMemo<AuthContextValue>(
+  //   () => ({ user, status, login, register, logout }),
+  //   [user, status, login, register, logout],
+  // );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

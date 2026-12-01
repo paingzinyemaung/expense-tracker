@@ -9,14 +9,28 @@ export async function login(values: LoginValues) {
   return res.data;
 }
 
+type RegisterResponse = { email: string };
+
 export async function register(values: RegisterValues) {
   const { name, email, password } = values; // confirmPassword ကို မပို့
-  const res = await api.post<AuthResponse>('/auth/register', {
+  const res = await api.post<RegisterResponse>('/auth/register', {
     name,
     email,
     password,
   });
   return res.data;
+}
+
+export async function verifyEmail(email: string, code: string) {
+  const res = await api.post<AuthResponse>('/auth/verify-email', {
+    email,
+    code,
+  });
+  return res.data;
+}
+
+export async function resendCode(email: string) {
+  await api.post('/auth/resend-code', { email });
 }
 
 export async function logout() {

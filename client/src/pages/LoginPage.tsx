@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import Field from '../components/Field';
 import { useAuth } from '../features/auth/useAuth';
 import { loginSchema, type LoginValues } from '../features/auth/schemas';
-import { getErrorMessage } from '../lib/errors';
+import { getErrorInfo, getErrorMessage } from '../lib/errors';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -26,6 +26,13 @@ export default function LoginPage() {
       await login(values);
       navigate(from, { replace: true });
     } catch (e) {
+      const { status, details } = getErrorInfo(e);
+      if (status === 403 && details?.code === 'EMAIL_NOT_VERIFIED') {
+        navigate(`/verify-email?email=${encodeURIComponent(values.email)}`, {
+          replace: true,
+        });
+        return;
+      }
       setServerError(getErrorMessage(e));
     }
   });

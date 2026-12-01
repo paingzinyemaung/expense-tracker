@@ -8,7 +8,9 @@ export type AuthContextValue = {
   user: User | null;
   status: AuthStatus;
   login: (values: LoginValues) => Promise<void>;
-  register: (values: RegisterValues) => Promise<void>;
+  register: (values: RegisterValues) => Promise<string>; // email ကိုပြန်ပေး
+  verifyEmail: (email: string, code: string) => Promise<void>;
+  resendCode: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 

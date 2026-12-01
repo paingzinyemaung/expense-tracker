@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { isAxiosError } from 'axios';
+// import { isAxiosError } from 'axios';
 import { Link, useNavigate } from 'react-router';
 import Field from '../components/Field';
 import { useAuth } from '../features/auth/useAuth';
 import { registerSchema, type RegisterValues } from '../features/auth/schemas';
-import { getErrorMessage } from '../lib/errors';
+import { getErrorInfo, getErrorMessage } from '../lib/errors';
 
 export default function RegisterPage() {
   const { register: signUp } = useAuth(); // react-hook-form ရဲ့ register နဲ့ မရောအောင် နာမည်ပြောင်း
@@ -23,11 +23,20 @@ export default function RegisterPage() {
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
     try {
-      await signUp(values);
-      navigate('/', { replace: true });
+      const email = await signUp(values);
+      navigate(`/verify-email?email=${encodeURIComponent(email)}&sent=1`, {
+        replace: true,
+      });
     } catch (e) {
-      if (isAxiosError(e) && e.response?.status === 409) {
+      const { status } = getErrorInfo(e);
+      if (status === 409) {
         setError('email', { message: 'ဒီ email ကို သုံးပြီးသားဖြစ်သည်' });
+      } else if (status === 429) {
+        // ခုနကပဲ ကုဒ်ပို့ပြီးသား၊ ကုဒ်ထည့်တဲ့ စာမျက်နှာကိုသာ ပို့
+        navigate(
+          `/verify-email?email=${encodeURIComponent(values.email)}&sent=1`,
+          { replace: true },
+        );
       } else {
         setServerError(getErrorMessage(e));
       }

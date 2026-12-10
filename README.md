@@ -42,3 +42,7 @@ Released under the [MIT License](LICENSE).
 ## Author
 
 Paing Zin Ye Maung
+
+---
+
+⭐ Feel free to star this repository if you found it useful!
